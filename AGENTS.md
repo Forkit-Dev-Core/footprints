@@ -6,9 +6,9 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md) and [GOVERNANCE.md](GOVERNANCE.md).
 
 For community maintenance, CI triage, PR review, release verification or the
 GitHub–Slack–Discord integration, read the shared Core
-[operating charter](https://github.com/Forkit-Dev-Core/Forkit_Dev/blob/feat/community-monitoring/docs/community-operations.md)
-and [dated status](https://github.com/Forkit-Dev-Core/Forkit_Dev/blob/feat/community-monitoring/docs/community-status.md)
-proposed in [Core #35](https://github.com/Forkit-Dev-Core/Forkit_Dev/pull/35).
+[operating charter](https://github.com/Forkit-Dev-Core/Forkit_Dev/blob/docs/community-operating-charter/docs/community-operations.md)
+and [dated status](https://github.com/Forkit-Dev-Core/Forkit_Dev/blob/docs/community-operating-charter/docs/community-status.md)
+proposed in [Core #36](https://github.com/Forkit-Dev-Core/Forkit_Dev/pull/36).
 Once that PR merges, use the same document paths on Core's default branch and
 update these links before merging this handoff. Keep the vision and current queue
 in that single shared source rather than copying them here. Refresh live GitHub
