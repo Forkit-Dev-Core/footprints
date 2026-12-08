@@ -130,7 +130,7 @@ Each finding is reported once:
 | `verification` | `{ status, text }`: whether the matching programs come from the expected publisher; see below |
 | `accessMethods` | Distinct access methods of the matching signals, in the order first seen |
 | `executionEnv` | Where the tool runs, from the catalog entry |
-| `confidence` | Heuristic from 0 to 1: one minus the product of `(1 - weight)` over the distinct matching signals. Repeats of the same signal raise `occurrences`, not confidence |
+| `confidence` | Heuristic from 0 to 1: one minus the product of `(1 - weight)` over the distinct matching evidence kinds. Repeats and different signals of the same kind do not increase confidence |
 
 `confidence` grows with independent kinds of evidence. It is **not** a probability that the tool is what it claims to be, and not a safety rating: a copied name can score as high as the real tool. Publisher verification, below, is what checks identity.
 

@@ -529,6 +529,26 @@ test('explains each result with its signal, catalog value, and reason', () => {
   assert.equal(describeSignal(ollama.signals[0]), 'Running (1 process) · process evidence, seen once');
 });
 
+test('multiple process contexts count once toward confidence while keeping every reason', () => {
+  const [finding] = discover([
+    { kind: 'process', value: 'claude', app: 'com.anthropic.claude-code' },
+    { kind: 'process', value: 'claude', parent: 'com.microsoft.vscode' },
+    { kind: 'process', value: 'claude', parent: 'bash' },
+  ]);
+  assert.equal(finding.id, 'claude-code');
+  assert.equal(finding.confidence, 0.6);
+  assert.equal(finding.matches, 3);
+  assert.equal(finding.signals.length, 3);
+  assert.deepEqual(finding.signals.map(signal => signal.occurrences), [1, 1, 1]);
+  assert.deepEqual(finding.accessMethods, ['process']);
+  const [combined] = discover([
+    { kind: 'process', value: 'claude', parent: 'bash' },
+    { kind: 'process', value: 'claude', parent: 'com.microsoft.vscode' },
+    { kind: 'cli', value: 'claude' },
+  ]);
+  assert.equal(combined.confidence, 0.84);
+});
+
 test('tracks first and last observation time and ignores invalid timestamps', () => {
   const [finding] = discover([
     { kind: 'process', value: 'ollama.exe', observedAt: '2026-11-10T09:14:00Z' },

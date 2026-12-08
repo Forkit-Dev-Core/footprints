@@ -496,8 +496,8 @@ function discover(evidence, findingsCatalog = catalog) {
   }
 
   return [...findings.values()].map(({ groups, permissions, entry, checks, installations, matched, ...finding }) => {
-    // Repeats of the same signal raise its occurrences, not the confidence.
-    const kinds = [...matched].map(signal => EVIDENCE_KINDS[signal.kind]);
+    // Multiple signals of one kind raise occurrences/reasons, not confidence.
+    const kinds = [...new Set([...matched].map(signal => signal.kind))].map(kind => EVIDENCE_KINDS[kind]);
     const signals = [...groups.values()].map(group => ({
       kind: group.signal.kind,
       explanation: explain(group.signal, group),
