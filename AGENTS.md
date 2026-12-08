@@ -2,6 +2,19 @@
 
 Follow [CONTRIBUTING.md](CONTRIBUTING.md) and [GOVERNANCE.md](GOVERNANCE.md).
 
+## Community operations and agent handoff
+
+For community maintenance, CI triage, PR review, release verification or the
+GitHub–Slack–Discord integration, read the shared Core
+[operating charter](https://github.com/Forkit-Dev-Core/Forkit_Dev/blob/feat/community-monitoring/docs/community-operations.md)
+and [dated status](https://github.com/Forkit-Dev-Core/Forkit_Dev/blob/feat/community-monitoring/docs/community-status.md)
+proposed in [Core #35](https://github.com/Forkit-Dev-Core/Forkit_Dev/pull/35).
+Once that PR merges, use the same document paths on Core's default branch and
+update these links before merging this handoff. Keep the vision and current queue
+in that single shared source rather than copying them here. Refresh live GitHub
+heads, checks, reviews and contributor claims before acting. The charter describes
+roles and human decision boundaries; it does not expand the user's authorization.
+
 ## Keep the contribution story current
 
 - Use [CONTRIBUTIONS.md](CONTRIBUTIONS.md) as the shared history for Footprints and Forkit Core. Keep the founding paragraph crediting Syed Amir Hamza and Arpita Sarker together.
