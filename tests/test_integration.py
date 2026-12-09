@@ -135,6 +135,11 @@ class FootprintsIntegrationTest(unittest.TestCase):
             with mock.patch("serve.list_passports", return_value={"passports": []}) as listed:
                 self.assertEqual(client.post("/passports/list", json={}).json(), {"passports": []})
                 listed.assert_called_once_with(Path(directory))
+            with mock.patch("serve.list_passports", return_value={"passports": []}) as listed, \
+                    TestClient(create_footprints_app(Path(directory), grok_bot_agents_dir=Path(directory) / "bots"),
+                               base_url="http://127.0.0.1") as opted_in:
+                opted_in.post("/passports/list", json={})
+                listed.assert_called_once_with(Path(directory), grok_bot_agents_dir=Path(directory) / "bots")
             refused = PassportRequestError("Version 1.0.0 already has a passport.", 409, suggested_version="1.1.0")
             with mock.patch("serve.create_repo_agent_passport", side_effect=refused):
                 conflict = client.post("/passports/repo-agent", json={"repo": "~/a", "tool": "claude-code"},

@@ -216,6 +216,26 @@ def create_repo_agent_passport(registry_root: Path, history_path: Path, request:
     return {"status": "registered", "passport": passport.to_dict(), "check": registry.verify_passport(passport.id)}
 
 
+GROK_BOT_SOURCE = "footprints-grok-bot"
+
+
+def _grok_bot_state(context: dict, artifact_hash, agents_dir) -> dict:
+    """Compare a Grok Bot passport with the bot's profile.json as it is now (read-only).
+
+    Without an agents directory nothing on the device is read and the profile is reported as not checked.
+    """
+    if agents_dir is None:
+        return {"bot_profile": "unchecked"}
+    agent_id = str(context.get("agent_id") or "")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", agent_id):
+        return {"bot_profile": "missing"}
+    try:
+        current = hashlib.sha256((Path(agents_dir) / agent_id / "profile.json").read_bytes()).hexdigest()
+    except OSError:
+        return {"bot_profile": "missing"}
+    return {"bot_profile": "unchanged" if current == artifact_hash else "changed"}
+
+
 def _setup_details(context: dict, artifact_hash, home: Path) -> dict:
     repo = resolve_display_path(str(context.get("repo_path") or ""), home)
     if not context.get("repo_path") or not repo.is_dir() or not (repo / ".git").exists():
@@ -254,7 +274,8 @@ def _setup_scan_history(scans: list, context: dict, artifact_hash) -> list:
     return observations
 
 
-def list_passports(registry_root: Path, home=None, platform=None, tool_state_options=None) -> dict:
+def list_passports(registry_root: Path, home=None, platform=None, tool_state_options=None,
+                   grok_bot_agents_dir=None) -> dict:
     """Every passport in the registry, with its record check, and the setup or install check."""
     from tool_passports import SOURCE as TOOL_SOURCE, installation_summary, surface as tool_surface, tool_state
 
@@ -299,11 +320,16 @@ def list_passports(registry_root: Path, home=None, platform=None, tool_state_opt
                                                                   "value", "editor", "browser", "profile")
                                  if context.get(key) is not None},
                         **tool_state(data, context, home, platform, **(tool_state_options or {})))
+        elif context.get("source") == GROK_BOT_SOURCE and data.get("passport_type") == "agent":
+            item.update(kind="grok-bot", agent_id=context.get("agent_id"), framework=context.get("framework"),
+                        group_chat=bool(context.get("group_chat")), parent=data.get("parent_agent_id"),
+                        artifact_hash=data.get("artifact_hash"),
+                        **_grok_bot_state(context, data.get("artifact_hash"), grok_bot_agents_dir))
         elif context.get("kind") == "provider-reference":
             item["kind"] = "provider-model"
         elif data.get("passport_type") == "model":
             item.update(artifact_hash=data.get("artifact_hash"), artifact_files=data.get("artifact_files") or [])
         passports.append(item)
-    order = {"device-tool": 0, "repo-agent": 1, "model": 2, "provider-model": 3}
+    order = {"device-tool": 0, "repo-agent": 1, "grok-bot": 2, "model": 3, "provider-model": 4}
     passports.sort(key=lambda p: (order.get(p["kind"], 3), p["name"], p.get("created_at") or ""))
     return {"passports": passports}

@@ -1,8 +1,9 @@
 # Passports
 
-Footprints creates Forkit Core agent passports for two things:
+Footprints creates Forkit Core agent passports for these things:
 - **AI tools found by the device scan:** one passport per installation, e.g. "Claude Code, command-line tool, v2.1.287, published by Anthropic PBC".
 - **Agent setups found by the repository scan:** e.g. "the Claude Code setup of `~/Projects/app`, v1.0.0, vouched for by Jane".
+- **Grok Bots (opt-in):** one passport per bot folder, made by a helper script. See [Grok Bot passports](#grok-bot-passports).
 
 ## Tool passports
 
@@ -82,6 +83,38 @@ Forkit Core derives the passport ID from name, version, creator and fingerprint.
 - Creating the same passport again returns the existing one.
 - Reusing a version for a changed setup is refused, and a new version is suggested (e.g. `1.1.0`).
 
+## Grok Bot passports
+
+For people who run several Grok Bot agents. Each bot is a folder with a `profile.json`; the folder's parent is the *agents directory*. Footprints does not look for it. You point at it yourself.
+
+### Create them
+
+```sh
+python grok_bot_passports.py --agents-dir /path/to/agents --creator "Jane"
+```
+
+The script reads each `<agents-dir>/<bot-id>/profile.json` (read only) and creates one passport per bot in the local registry. It is safe to run again: an unchanged profile keeps its passport, and a changed profile gets the next minor version (`1.0.0`, then `1.1.0`) linked to the previous one through `parent_agent_id`.
+
+| Field | Value |
+|---|---|
+| `name` | `grok-bot/<first 8 characters of the bot id>`, followed by a hash of the bot id |
+| `version`, `creator` | `1.0.0` for the first passport, then the next minor version. The creator is the `--creator` you pass (default: your OS user name) |
+| `artifact_hash` | SHA-256 of the bytes of `profile.json` |
+| `model_id` | The xAI Grok provider model passport |
+| `metadata.context` | The bot id, its display name, whether it is a group chat (a `group.json` next to the profile), and the fingerprinted file name |
+
+**Never in a passport:** the text of the profile, or any local path.
+
+### Check them
+
+Start Footprints with the same folder to compare each passport with the bot's current profile:
+
+```sh
+python serve.py --grok-bot-agents-dir /path/to/agents
+```
+
+The **Passports** tab shows a **Grok Bots** section and a tile with their count. Each bot shows ✓ Profile unchanged, ⚠ Profile changed (counts under **Need attention**; run the script again to create a new version), or Bot profile not found. Without `--grok-bot-agents-dir`, no bot folder is read and the badge says Profile not checked.
+
 ## Checking passports
 
 The **Passports** tab checks every passport in the local registry (`~/.forkit/footprints`):
@@ -89,6 +122,7 @@ The **Passports** tab checks every passport in the local registry (`~/.forkit/fo
 | Check | Result |
 |---|---|
 | **Record ID** | Core recomputes the ID from the canonical identity fields. This check does not cover fields such as display labels, descriptions, or lineage pointers |
+| **Profile** (Grok Bot passports) | ✓ unchanged, ⚠ changed or not found, compared with `profile.json` in the folder given by `--grok-bot-agents-dir`. Not checked without it |
 | **Setup** (agent passports) | ✓ unchanged: the files still match the fingerprint. ⚠ changed: they were edited, so create a new version. ⚠ agent files removed. Repository not found |
 
 A passport is a record of what a setup was and who vouched for it. It's not a claim that the setup is safe.
