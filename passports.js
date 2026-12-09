@@ -10,6 +10,12 @@
 const RECORD_BADGES = {
   intact: { text: '✓ Record ID matches', tone: 'ok', title: 'Core recomputed the ID from the stored identity fields' },
 };
+const GROK_BOT_BADGES = {
+  unchanged: { text: '✓ Profile unchanged', tone: 'ok', title: "The bot's profile.json still matches the passport" },
+  changed: { text: '⚠ Profile changed', tone: 'warn', title: "The bot's profile.json was edited since this passport" },
+  missing: { text: 'Bot profile not found', tone: 'muted', title: 'The bot folder no longer has a profile.json' },
+  unchecked: { text: 'Profile not checked', tone: 'muted', title: "Start Footprints with --grok-bot-agents-dir to compare passports with the bots' current profiles" },
+};
 const SETUP_BADGES = {
   unchanged: { text: '✓ Setup unchanged', tone: 'ok', title: 'The agent files still match the passport' },
   changed: { text: '⚠ Setup changed', tone: 'warn', title: 'The agent files were edited since this passport' },
@@ -36,6 +42,7 @@ const PUBLISHER_BADGES = {
 };
 const NEEDS_ATTENTION = {
   setup: ['changed', 'files-removed', 'unreadable'], install: ['changed', 'unreadable'], publisher: ['changed', 'invalid'],
+  bot_profile: ['changed', 'missing'],
 };
 
 function passportBadges(passport) {
@@ -48,6 +55,9 @@ function passportBadges(passport) {
     if (PUBLISHER_BADGES[passport.publisher]) badges.push(PUBLISHER_BADGES[passport.publisher]);
   }
   if (passport.kind === 'provider-model') badges.push({ text: 'Provider model', tone: 'muted' });
+  if (passport.kind === 'grok-bot' && GROK_BOT_BADGES[passport.bot_profile]) {
+    badges.push(GROK_BOT_BADGES[passport.bot_profile]);
+  }
   return badges;
 }
 
@@ -61,6 +71,7 @@ function summarizePassports(passports) {
     tools: passports.filter(passport => passport.kind === 'device-tool').length,
     agents: passports.filter(passport => passport.kind === 'repo-agent').length,
     models: passports.filter(passport => passport.kind === 'model').length,
+    grokBots: passports.filter(passport => passport.kind === 'grok-bot').length,
     attention: passports.filter(needsAttention).length,
   };
 }
@@ -298,12 +309,14 @@ async function loadPassports(openId = null) {
     renderTiles(document.getElementById('passport-tiles'), [
       { label: 'Tool passports', value: totals.tools },
       { label: 'Repository setup passports', value: totals.agents },
+      { label: 'Grok Bot passports', value: totals.grokBots },
       { label: 'Model passports', value: totals.models },
       { label: 'Need attention', value: totals.attention, tone: totals.attention ? 'warn' : 'ok',
         hint: 'A record ID check failed, measured files differ or are unreadable, or a signing check failed' },
     ]);
     const section = passport => passport.kind === 'device-tool' ? INSTALLATION_SECTIONS[passport.installation_kind] ?? 'Other tools'
-      : passport.kind === 'repo-agent' ? 'Repositories' : 'Models';
+      : passport.kind === 'repo-agent' ? 'Repositories'
+      : passport.kind === 'grok-bot' ? 'Grok Bots' : 'Models';
     document.getElementById('passport-list').replaceChildren(...(passports.length ? groupedCards(passports, section, passportCard)
       : [el('li', { class: 'empty' }, 'No passports yet.')]));
     if (openId || selectedPassportId) {

@@ -61,7 +61,7 @@ With `python serve.py` running, the page shows **Scan this device**. It reads ap
 
 ## Agent passports
 
-Each discovered repository agent setup can get a Forkit Core **agent passport**. The Passports tab shows whether the record's identity fields match the saved ID and whether the measured setup files still match their fingerprint. See [the passport checks](docs/passports.md).
+Each discovered repository agent setup can get a Forkit Core **agent passport**. The Passports tab shows whether the record's identity fields match the saved ID and whether the measured setup files still match their fingerprint. See [the passport checks](docs/passports.md). If you run Grok Bot agents, an opt-in helper can create a passport per bot and flag a bot whose profile changed. See [Grok Bot passports](docs/passports.md#grok-bot-passports).
 
 ## Run the checks
 

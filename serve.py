@@ -69,7 +69,7 @@ async def restrict_core_requests(request: Request, call_next):
     return response
 
 
-def create_footprints_app(registry_root: Path, collect_evidence=collect, scan_repos=None):
+def create_footprints_app(registry_root: Path, collect_evidence=collect, scan_repos=None, grok_bot_agents_dir=None):
     app = create_app(ServerSettings(registry_root=registry_root))
     app.middleware("http")(restrict_core_requests)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1"])
@@ -141,7 +141,9 @@ def create_footprints_app(registry_root: Path, collect_evidence=collect, scan_re
 
     @app.post("/passports/list", include_in_schema=False)
     def passports_list(_list_request: dict = Body(default_factory=dict)):
-        return list_passports(registry_root)
+        if grok_bot_agents_dir is None:
+            return list_passports(registry_root)
+        return list_passports(registry_root, grok_bot_agents_dir=grok_bot_agents_dir)
 
     return app
 
@@ -170,9 +172,16 @@ def main():
     parser.add_argument(
         "--registry-root", type=Path, default=Path.home() / ".forkit" / "footprints"
     )
+    parser.add_argument(
+        "--grok-bot-agents-dir", type=Path, default=None,
+        help="Folder with one subfolder per Grok Bot (each with a profile.json). Opt in to check Grok Bot passports "
+             "against the bots' current profiles; the files are only read, never changed.",
+    )
     options = parser.parse_args()
+    agents_dir = options.grok_bot_agents_dir
     config = uvicorn.Config(
-        create_footprints_app(options.registry_root.expanduser().resolve()),
+        create_footprints_app(options.registry_root.expanduser().resolve(),
+                              grok_bot_agents_dir=agents_dir.expanduser().resolve() if agents_dir else None),
         host="127.0.0.1",
         port=options.port,
     )

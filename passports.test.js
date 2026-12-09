@@ -36,11 +36,26 @@ test('an update is normal, a changed program or publisher needs attention', () =
   assert.equal(needsAttention(agent('unchanged', 'id_mismatch')), true);
 });
 
+test('shows the profile check for Grok Bot passports', () => {
+  const bot = bot_profile => ({ kind: 'grok-bot', version: '1.0.0', record: 'intact', bot_profile });
+  assert.deepEqual(passportBadges(bot('unchanged')).map(badge => badge.text),
+    ['v1.0.0', '✓ Record ID matches', '✓ Profile unchanged']);
+  assert.deepEqual(passportBadges(bot('changed')).map(badge => badge.text),
+    ['v1.0.0', '✓ Record ID matches', '⚠ Profile changed']);
+  assert.equal(passportBadges(bot('unchecked')).at(-1).text, 'Profile not checked');
+  assert.equal(needsAttention(bot('changed')), true);
+  assert.equal(needsAttention(bot('missing')), true);
+  assert.equal(needsAttention(bot('unchecked')), false);
+  assert.equal(needsAttention(bot('unchanged')), false);
+});
+
 test('summarizes passports for the tiles', () => {
   assert.deepEqual(summarizePassports([
     tool('unchanged'), tool('changed'), agent('unchanged'), agent('changed'), agent('repo-missing', 'id_mismatch'),
     { kind: 'model', record: 'intact' }, { kind: 'provider-model', record: 'intact' },
-  ]), { tools: 2, agents: 3, models: 1, attention: 3 });
+  ]), { tools: 2, agents: 3, models: 1, grokBots: 0, attention: 3 });
+  assert.equal(summarizePassports([{ kind: 'grok-bot', record: 'intact', bot_profile: 'changed' },
+    { kind: 'grok-bot', record: 'intact', bot_profile: 'unchanged' }]).grokBots, 2);
 });
 
 test('only installations with their own valid signature take the publisher from it', () => {
